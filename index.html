@@ -50,7 +50,7 @@
   <p class="sub">WhatsApp-Export rein, A2-Druck raus. Alles passiert nur in diesem Browser.</p>
 
   <label id="drop">
-    <input type="file" id="file" accept=".txt,.zip">
+    <input type="file" id="file">
     Chat-Datei hierher ziehen oder <strong>auswählen</strong><br>
     <span class="note">.txt oder .zip aus „Chat exportieren“</span>
   </label>
@@ -69,7 +69,9 @@
 // ---------- Datei lesen (.txt oder .zip) ----------
 async function readChat(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
-  if (!file.name.toLowerCase().endsWith(".zip")) return new TextDecoder().decode(buf);
+  // Am Inhalt ("PK\x03") erkennen: am Handy fehlt die Endung .zip manchmal
+  const isZip = buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 3;
+  if (!isZip) return new TextDecoder().decode(buf);
   const dv = new DataView(buf.buffer);
   let eocd = buf.length - 22;
   while (eocd >= 0 && dv.getUint32(eocd, true) !== 0x06054b50) eocd--;
